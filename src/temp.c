@@ -30,7 +30,9 @@ void temp_task(void *pvParameters) {
         ESP_ERROR_CHECK(ds18b20_trigger_temperature_conversion_for_all(bus));
         for (int i = 0; i < ds18b20_device_num; i ++) {
             ESP_ERROR_CHECK(ds18b20_get_temperature(ds18b20s[i], &temperature));
+            #ifdef DEBUG
             ESP_LOGI(TAG, "temperature read from DS18B20[%d]: %.2fC", i, temperature);
+            #endif
             all_temps[i] = (int)(temperature*10); // store temperature as integer in centi-degree to avoid floating point issues when sending over mesh network
         }
     }
@@ -42,13 +44,17 @@ void temp_setup()
     // install 1-wire bus
 
     ESP_ERROR_CHECK(onewire_new_bus_rmt(&bus_config, &rmt_config, &bus));
+    #ifdef DEBUG
     ESP_LOGI(TAG, "1-Wire bus installed on GPIO%d", TEMP_SENSOR_PIN);
+    #endif
 
 
 
     // create 1-wire device iterator, which is used for device search
     ESP_ERROR_CHECK(onewire_new_device_iter(bus, &iter));
+    #ifdef DEBUG
     ESP_LOGI(TAG, "Device iterator created, start searching...");
+    #endif
     do {
         search_result = onewire_device_iter_get_next(iter, &next_onewire_device);
         if (search_result == ESP_OK) { // found a new device, let's check if we can upgrade it to a DS18B20
@@ -64,12 +70,16 @@ void temp_setup()
                     break;
                 }
             } else {
+                #ifdef DEBUG
                 ESP_LOGI(TAG, "Found an unknown device, address: %016llX", next_onewire_device.address);
+                #endif
             }
         }
     } while (search_result != ESP_ERR_NOT_FOUND);
     ESP_ERROR_CHECK(onewire_del_device_iter(iter));
+    #ifdef DEBUG
     ESP_LOGI(TAG, "Searching done, %d DS18B20 device(s) found", ds18b20_device_num);
+    #endif
 
     xTaskCreate(&temp_task, "temp_task", 4096, NULL, 5, NULL);
 }

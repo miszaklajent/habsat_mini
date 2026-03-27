@@ -23,17 +23,18 @@ void GPS_task(void *pvParameters){
                     for (int i = 0; i < rx_bytes; i++) {
                         lwgps_process(&hgps, &gps_rx_buffer[i], 1);
                     }
-                    // print data every 100ms
                     if (hgps.is_valid) {
                         TickType_t current_time = xTaskGetTickCount();
                         if (current_time - last_print_time >= pdMS_TO_TICKS(1000)) {
                             last_print_time = current_time;
+                            #ifdef DEBUG
                             printf("Lat: %f | Lon: %f | Alt: %f m | Sats: %d | Time: %02d:%02d:%02d\n", 
                                 hgps.latitude, 
                                 hgps.longitude, 
                                 hgps.altitude, 
                                 hgps.sats_in_use,
                                 hgps.hours, hgps.minutes, hgps.seconds);
+                            #endif
                         }
                     }
                 }
